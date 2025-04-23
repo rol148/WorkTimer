@@ -1,7 +1,6 @@
 package com.nvrsk.worktimer
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,7 +18,6 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,17 +25,23 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import kotlin.concurrent.fixedRateTimer
+
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +77,9 @@ fun GreetingPreview() {
 @Composable
 fun TimerScreen(modifier: Modifier = Modifier) {
 
+    val context = LocalContext.current
+    val timerViewModel: TimerViewModel = viewModel(factory = TimerViewModelFactory(context))
+
     var currentTime by remember { mutableStateOf(LocalTime.now()) }
     var workTime by remember { mutableStateOf(LocalTime.of(0, 0, 0)) }
     var workFlag = remember { mutableStateOf(false) }
@@ -103,7 +110,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        ToggleCard(formatedCurrentTime, workFlag)
+        ToggleCard(formatedCurrentTime, workFlag, timerViewModel)
         Row(
             modifier.wrapContentSize(),
             verticalAlignment = Alignment.CenterVertically,
@@ -131,32 +138,31 @@ fun TimerScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ToggleCard(currentTime: String, workFlag: MutableState<Boolean>) {
+fun ToggleCard(currentTime: String, workFlag: MutableState<Boolean>, viewModel: TimerViewModel) {
     var elevated by remember { mutableStateOf(true) }
-
-    val cardContent: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(currentTime)
-        }
-    }
+    var isClickable by remember { mutableStateOf(true) }
 
     fun onCardClick() {
+
         elevated = !elevated
         workFlag.value = !workFlag.value
+        viewModel.toggleService()
+        isClickable = false
+
     }
+
+    LaunchedEffect(!isClickable) {
+        delay(2000)
+        isClickable = true
+    }
+
 
     if (elevated) {
         ElevatedCard(
             Modifier
                 .wrapContentSize()
-                .clickable { onCardClick() }
+                .clickable(enabled = isClickable) { onCardClick() }
+
         ) {
             Column(
                 modifier = Modifier
@@ -176,7 +182,7 @@ fun ToggleCard(currentTime: String, workFlag: MutableState<Boolean>) {
         Card(
             Modifier
                 .wrapContentSize()
-                .clickable { onCardClick() }
+                .clickable(enabled = isClickable) { onCardClick() }
         ) {
             Column(
                 modifier = Modifier
