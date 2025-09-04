@@ -10,20 +10,33 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.annotation.RequiresApi
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.nvrsk.worktimer.application.WorkTimerApp
+import com.nvrsk.worktimer.utils.TimePeriod
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 class TimerService() : Service() {
 
     private val channelId = "TIMER_CHANNEL"
-    private var currentTime = LocalTime.now()
-    private var workTime = LocalTime.of(0, 0, 0)
+    private var currentTime = mutableStateOf(LocalTime.now())
+    private var workTime: MutableState<LocalTime> = mutableStateOf(LocalTime.of(0, 0, 0))
+    private lateinit var repository: TimerRepository
+    private val serviceScope = CoroutineScope(Dispatchers.Default)
+    private lateinit var timeStart: LocalTime
+    private lateinit var timeEnd: LocalTime
 
     @SuppressLint("ObsoleteSdkInt")
     private fun createNotificationChannel() {
@@ -42,12 +55,39 @@ class TimerService() : Service() {
     }
 
 
+    private suspend fun timer() {
+        while (true) {
+            val now = LocalTime.now().withNano(0)
+            if (currentTime.value != now) {
+                currentTime.value = now
+                workTime.value = workTime.value.plusSeconds(1)
+            }
+            delay(80)
+        }
+    }
+
+
     override fun onCreate() {
         super.onCreate()
+
+
+        timeStart = LocalTime.now()
+
         createNotificationChannel()
+
         Log.d("Service", "Create ")
 
+        repository = (application as WorkTimerApp).dataShareRepository
+
+        workTime.value = repository.workTime.value
+
+        repository.workTime = workTime
+
+        serviceScope.launch {
+            timer()
+        }
     }
+
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @SuppressLint("ForegroundServiceType")
@@ -66,11 +106,17 @@ class TimerService() : Service() {
         Log.d("Service", "Command $startData")
 
 
+
         return START_STICKY
     }
 
     override fun onDestroy() {
         super.onDestroy()
+
+        timeEnd = LocalTime.now()
+        repository.updateDestroyValue(TimePeriod(timeStart, timeEnd))
+
+        serviceScope.cancel()
         Log.d("Service", "Destroy")
     }
 

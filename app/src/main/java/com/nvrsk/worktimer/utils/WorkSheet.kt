@@ -1,24 +1,47 @@
 package com.nvrsk.worktimer.utils
 
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import java.time.LocalTime
 
-data class TimePeriod(val start: LocalTime, val end: LocalTime) {
-    init {
-        require(!start.isAfter(end)) { "Start time must be before end time" }
-    }
-}
+val gson =
+    GsonBuilder().registerTypeAdapter(LocalTime::class.java, LocalTimeGsonParser()).create()
 
 class WorkSheet {
+    private var isFirstPeriodSet = false
     private val workPeriods = mutableListOf<TimePeriod>()
     private val breakPeriods = mutableListOf<TimePeriod>()
+    private var sheetName: String? = null
 
-    fun addWorkPeriod(start: LocalTime, end: LocalTime) {
-        workPeriods.add(TimePeriod(start, end))
+    fun setSheetName(name: String) {
+        sheetName = name
     }
 
-    fun addBreakPeriod(start: LocalTime, end: LocalTime) {
-        breakPeriods.add(TimePeriod(start, end))
+    fun getSheetName(): String {
+        return sheetName?: throw IllegalStateException("Name not set")
     }
+
+
+    private fun addWorkPeriod(start: LocalTime, end: LocalTime) {
+        addWorkPeriod(TimePeriod(start, end))
+    }
+
+    fun addWorkPeriod(timePeriod: TimePeriod) {
+        if (/* TODO (timePeriod.start >= workPeriods[workPeriods.size - 1].end)*/ true  ) {
+            if (isFirstPeriodSet) {
+                val breakPeriod = TimePeriod(
+                    workPeriods[workPeriods.size - 1].end,
+                    timePeriod.start
+                )
+                breakPeriods.add(breakPeriod)
+            }
+            workPeriods.add(timePeriod)
+            isFirstPeriodSet = true
+        } else {
+            throw IllegalArgumentException("New work period overlaps with existing periods")
+        }
+    }
+
 
     fun getOverallStart(): LocalTime {
         if (workPeriods.isEmpty()) {
@@ -38,8 +61,36 @@ class WorkSheet {
 
     fun getWorkPeriods(): List<TimePeriod> = workPeriods
     fun getBreakPeriods(): List<TimePeriod> = breakPeriods
+    fun getPeriods(): List<TimePeriod>{
+        val allPeriods = mutableListOf<TimePeriod>()
+        allPeriods.addAll(workPeriods)
+        allPeriods.addAll(breakPeriods)
+        return allPeriods.sortedBy { it.start }
+    }
+
+/*    fun setWorkPeriods(newList: List<TimePeriod>) {
+        //only for Gson deserialization
+        workPeriods.clear()
+        workPeriods.addAll(newList)
+    }*/
+
+
+/*    fun setBreakPeriods(newList: List<TimePeriod>) {
+        //only for Gson deserialization
+        breakPeriods.clear()
+        breakPeriods.addAll(newList)
+    }*/
+
+    fun toJson(): String {
+
+        return gson.toJson(this)
+    }
 
     override fun toString(): String {
-        return "WorkSchedule(workPeriods=$workPeriods, breakPeriods=$breakPeriods)"
+        return "WorkSheet(workPeriods=$workPeriods, breakPeriods=$breakPeriods)"
+    }
+
+    fun fromJson(json: String): WorkSheet {
+        return gson.fromJson(json, WorkSheet::class.java)
     }
 }
