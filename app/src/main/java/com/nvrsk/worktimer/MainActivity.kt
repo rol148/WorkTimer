@@ -1,43 +1,31 @@
 package com.nvrsk.worktimer
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.nvrsk.worktimer.screens.Screen
+import com.nvrsk.worktimer.screens.TimerScreen
+import com.nvrsk.worktimer.screens.WorkSheetViewScreen
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
-import kotlinx.coroutines.delay
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import kotlin.concurrent.fixedRateTimer
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,16 +33,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             WorkTimerTheme {
-                /*Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    TimerScreen(modifier = Modifier.padding(innerPadding))
-                }*/
-                TimerScreen()
+
+                MainScreen()
             }
         }
     }
 }
 
-@Composable
+/*@Composable
 fun Greeting(name: String, modifier: Modifier = Modifier) {
     Text(
         text = "Hello $name!",
@@ -68,130 +54,50 @@ fun GreetingPreview() {
     WorkTimerTheme {
         Greeting("Android")
     }
-}
+}*/
 
 @Composable
-fun TimerScreen(modifier: Modifier = Modifier) {
+fun MainScreen() {
+    val navController = rememberNavController()
+    val currentRoute = currentRoute(navController)
 
-    var currentTime by remember { mutableStateOf(LocalTime.now()) }
-    var workTime by remember { mutableStateOf(LocalTime.of(0, 0, 0)) }
-    var workFlag = remember { mutableStateOf(false) }
-
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            val now = LocalTime.now().withNano(0)
-           if(currentTime != now){
-               currentTime = now
-               if (workFlag.value){
-                   workTime = workTime.plusSeconds(1)
-               }
-           }
-
-            delay(200)
+    Scaffold(
+        topBar = { if (currentRoute != Screen.Timer.route) MyTopAppBar(currentRoute, navController) }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Timer.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Screen.Timer.route) { TimerScreen(navController = navController) }
+            composable(Screen.WorkSheets.route) { WorkSheetViewScreen() }
         }
     }
+}
 
-    val formatter = DateTimeFormatter.ofPattern("HH:mm:ss")
-    val formatedCurrentTime = currentTime.format(formatter)
-    val formatedWorkTime = workTime.format(formatter)
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        ToggleCard(formatedCurrentTime, workFlag)
-        Row(
-            modifier.wrapContentSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            IconButton(
-                onClick = {}
-            ) {
-                Icon(painter = painterResource(id = R.drawable.check), contentDescription = "Check")
-            }
-            Text(
-                text = formatedWorkTime,
-                style = MaterialTheme.typography.displaySmall
-            )
-            IconButton(
-                onClick = {}
-            ) {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MyTopAppBar(currentRoute: String?, navController: NavHostController) {
+    val title = when (currentRoute) {
+        Screen.Timer.route -> Screen.Timer.title
+        Screen.WorkSheets.route -> Screen.WorkSheets.title
+        else -> ""
+    }
+    TopAppBar(
+        title = { androidx.compose.material3.Text(text = title) },
+        navigationIcon = {
+            IconButton(onClick = { navController.popBackStack() }) {
                 Icon(
-                    painter = painterResource(id = R.drawable.delete),
-                    contentDescription = "Delete"
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back"
                 )
             }
         }
-    }
+    )
 }
 
 @Composable
-fun ToggleCard(currentTime: String, workFlag: MutableState<Boolean>) {
-    var elevated by remember { mutableStateOf(true) }
-
-    val cardContent: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(currentTime)
-        }
-    }
-
-    fun onCardClick() {
-        elevated = !elevated
-        workFlag.value = !workFlag.value
-    }
-
-    if (elevated) {
-        ElevatedCard(
-            Modifier
-                .wrapContentSize()
-                .clickable { onCardClick() }
-        ) {
-            Column(
-                modifier = Modifier
-                    .wrapContentSize()
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = currentTime,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
-        }
-    } else {
-        Card(
-            Modifier
-                .wrapContentSize()
-                .clickable { onCardClick() }
-        ) {
-            Column(
-                modifier = Modifier
-                    .wrapContentSize()
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = currentTime,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    }
+fun currentRoute(navController: NavHostController): String? {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    return navBackStackEntry?.destination?.route
 }
-
