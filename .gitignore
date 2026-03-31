@@ -7,12 +7,15 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/.name
+/.idea/deviceManager.xml
 /.idea/copilot.data.migration.agent.xml
 /.idea/copilot.data.migration.ask.xml
 /.idea/copilot.data.migration.ask2agent.xml
 /.idea/copilot.data.migration.edit.xml
 /.idea/copilotDiffState.xml
 /.idea/studiobot.xml
+.github/copilot-instructions.md
 .DS_Store
 /build
 /captures

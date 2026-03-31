@@ -29,24 +29,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.tooling.preview.Preview
 import com.nvrsk.worktimer.R
 import com.nvrsk.worktimer.TimerRepository
 import com.nvrsk.worktimer.application.WorkTimerApp
+import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun TimerScreen(modifier: Modifier = Modifier, navController: NavHostController) {
+fun TimerScreenRoute(navController: NavHostController) {
 
     val context = LocalContext.current
     val app = context.applicationContext as WorkTimerApp
     val timerRepository = app.dataShareRepository
 
-    val openSetNameDialog = remember { mutableStateOf(false) }
-    val openDestroyDialog = remember { mutableStateOf(false) }
 
-    var currentTime = remember { mutableStateOf(LocalTime.now()) }
+    var currentTime by remember { mutableStateOf(LocalTime.now()) }
     val workTime by timerRepository.workTime
 
     //Time Machine
@@ -54,22 +55,46 @@ fun TimerScreen(modifier: Modifier = Modifier, navController: NavHostController)
         while (true) {
             //Log.d("Service", "isWorking = false")
             val now = LocalTime.now().withNano(0)
-            if (currentTime.value != now) currentTime.value = now
+            if (currentTime != now) currentTime = now
             delay(80)
         }
     }
 
     val formatter = DateTimeFormatter.ofPattern("HH:mm:ss")
-    val formatedCurrentTime = currentTime.value.format(formatter)
-    val formatedWorkTime = workTime.format(formatter)
+    val formattedCurrentTime = currentTime.format(formatter)
+    val formattedWorkTime = workTime.format(formatter)
+
+
+    TimerScreen(
+        currentTime = formattedCurrentTime,
+        workTime = formattedWorkTime,
+        onToggle = { timerRepository.toggleService() },
+        onConfirmName = { name ->
+            navController.navigate(Screen.WorkSheets.route)
+            Log.d("Json", timerRepository.getJsonWorkSheet(name))
+        },
+        onDestroyWorkSheet = { timerRepository.destroyWorkSheet() }
+    )
+}
+
+
+@Composable
+fun TimerScreen(
+    currentTime: String,
+    workTime: String,
+    onToggle: () -> Unit,
+    onConfirmName: (String) -> Unit,
+    onDestroyWorkSheet: () -> Unit
+) {
+    val openSetNameDialog = remember { mutableStateOf(false) }
+    val openDestroyDialog = remember { mutableStateOf(false) }
 
     when {
         openSetNameDialog.value -> {
             NameSetDialog(
                 onDismiss = { openSetNameDialog.value = false },
                 onConfirm = { name ->
-                    navController.navigate(Screen.WorkSheets.route)
-                    Log.d("Json", timerRepository.getJsonWorkSheet(name))
+                    onConfirmName(name)
                     openSetNameDialog.value = false
                 }
             )
@@ -79,7 +104,7 @@ fun TimerScreen(modifier: Modifier = Modifier, navController: NavHostController)
             DestroyValueDialog(
                 onDismiss = { openDestroyDialog.value = false },
                 onConfirm = {
-                    timerRepository.destroyWorkSheet()
+                    onDestroyWorkSheet()
                     openDestroyDialog.value = false
                 }
             )
@@ -87,33 +112,29 @@ fun TimerScreen(modifier: Modifier = Modifier, navController: NavHostController)
     }
 
     Column(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
-        horizontalAlignment = Alignment.Companion.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        ToggleCard(formatedCurrentTime, timerRepository)
+        ToggleCard(currentTime, onToggle)
         Row(
-            modifier.wrapContentSize(),
-            verticalAlignment = Alignment.Companion.CenterVertically,
+            Modifier.wrapContentSize(),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             IconButton(
-                onClick = {
-                    openSetNameDialog.value = true
-                }
+                onClick = { openSetNameDialog.value = true }
             ) {
                 Icon(painter = painterResource(id = R.drawable.check), contentDescription = "Check")
             }
             Text(
-                text = formatedWorkTime,
+                text = workTime,
                 style = MaterialTheme.typography.displaySmall
             )
             IconButton(
-                onClick = {
-                    openDestroyDialog.value = true
-                }
+                onClick = { openDestroyDialog.value = true }
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.delete),
@@ -125,14 +146,13 @@ fun TimerScreen(modifier: Modifier = Modifier, navController: NavHostController)
 }
 
 @Composable
-fun ToggleCard(currentTime: String, repository: TimerRepository) {
+fun ToggleCard(currentTime: String, onToggle: () -> Unit) {
     var elevated by remember { mutableStateOf(true) }
     var isClickable by remember { mutableStateOf(true) }
 
     fun onCardClick() {
-
         elevated = !elevated
-        repository.toggleService()
+        onToggle()
         isClickable = false
 
     }
@@ -246,4 +266,41 @@ fun DestroyValueDialog(
             }
         }
     )
+}
+
+
+@Preview(showBackground = true)
+@Composable
+fun TimerScreenPreview() {
+    WorkTimerTheme {
+        TimerScreen(
+            currentTime = "12:34:56",
+            workTime = "01:23:45",
+            onToggle = {},
+            onConfirmName = {},
+            onDestroyWorkSheet = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun NameSetDialogPreview() {
+    WorkTimerTheme {
+        NameSetDialog(
+            onDismiss = {},
+            onConfirm = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun DestroyValueDialogPreview() {
+    WorkTimerTheme {
+        DestroyValueDialog(
+            onDismiss = {},
+            onConfirm = {}
+        )
+    }
 }

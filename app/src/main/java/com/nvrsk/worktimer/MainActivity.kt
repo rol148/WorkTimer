@@ -23,6 +23,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.nvrsk.worktimer.screens.Screen
 import com.nvrsk.worktimer.screens.TimerScreen
+import com.nvrsk.worktimer.screens.TimerScreenRoute
 import com.nvrsk.worktimer.screens.WorkSheetViewScreen
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 
@@ -69,7 +70,7 @@ fun MainScreen() {
             startDestination = Screen.Timer.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(Screen.Timer.route) { TimerScreen(navController = navController) }
+            composable(Screen.Timer.route) { TimerScreenRoute(navController = navController) }
             composable(Screen.WorkSheets.route) { WorkSheetViewScreen() }
         }
     }
