@@ -67,7 +67,7 @@ fun MainScreen() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Timer.route,
+            startDestination = Screen.SignInSrcreen.route,
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Timer.route) { TimerScreenRoute(navController = navController) }
