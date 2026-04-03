@@ -3,14 +3,17 @@ package com.nvrsk.worktimer.auth
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.util.copy
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class AuthUiState(
-    val isLoading: Boolean = false,
+    val isInitializing: Boolean = true,
+    val isSigningIn: Boolean = false,
     val isSignedIn: Boolean = false,
     val errorMessage: String? = null
 )
@@ -19,17 +22,64 @@ class AuthViewModel(val authRepository: AuthRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState = _uiState.asStateFlow()
+    private val auth = Firebase.auth
 
-    fun singInWithBottomSheet(context: Context) {
+    private val _currentUser = MutableStateFlow(auth.currentUser)
+    val currentUser = _currentUser.asStateFlow()
+
+    private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        val user = firebaseAuth.currentUser
+        _currentUser.value = user
+        _uiState.update { it.copy(
+            isSignedIn = user != null,
+            isInitializing = false,
+            isSigningIn = false
+        )}
+    }
+
+    init {
+        auth.addAuthStateListener(authStateListener)
+    }
+
+    fun signOut() {
         viewModelScope.launch {
-            authRepository.signIn(context)
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            try{
-                authRepository.signIn(context)
-
+            _uiState.update { it.copy(isInitializing = true) }
+            try {
+                authRepository.signOut()
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
+                _uiState.update { it.copy(isInitializing = false, errorMessage = e.message) }
             }
         }
+    }
+
+    fun signInWithBottomSheet(context: Context) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSigningIn = true, errorMessage = null) }
+            try {
+                authRepository.signIn(context)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            } finally {
+                _uiState.update { it.copy(isSigningIn = false) }
+            }
+        }
+    }
+
+    fun signInWithButton(context: Context) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSigningIn = true, errorMessage = null) }
+            try {
+                authRepository.signInButton(context)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            } finally {
+                _uiState.update { it.copy(isSigningIn = false) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        auth.removeAuthStateListener(authStateListener)
     }
 }

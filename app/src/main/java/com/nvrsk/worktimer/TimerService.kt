@@ -10,11 +10,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.annotation.RequiresApi
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -22,7 +18,6 @@ import com.nvrsk.worktimer.application.WorkTimerApp
 import com.nvrsk.worktimer.utils.TimePeriod
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,7 +72,7 @@ class TimerService() : Service() {
 
         Log.d("Service", "Create ")
 
-        repository = (application as WorkTimerApp).dataShareRepository
+        repository = (application as WorkTimerApp).timerRepository
 
         workTime.value = repository.workTime.value
 

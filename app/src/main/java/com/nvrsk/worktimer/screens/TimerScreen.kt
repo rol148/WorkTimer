@@ -29,10 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.tooling.preview.Preview
 import com.nvrsk.worktimer.R
-import com.nvrsk.worktimer.TimerRepository
 import com.nvrsk.worktimer.application.WorkTimerApp
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 import kotlinx.coroutines.delay
@@ -44,7 +42,7 @@ fun TimerScreenRoute(navController: NavHostController) {
 
     val context = LocalContext.current
     val app = context.applicationContext as WorkTimerApp
-    val timerRepository = app.dataShareRepository
+    val timerRepository = app.timerRepository
 
 
     var currentTime by remember { mutableStateOf(LocalTime.now()) }
@@ -70,7 +68,7 @@ fun TimerScreenRoute(navController: NavHostController) {
         workTime = formattedWorkTime,
         onToggle = { timerRepository.toggleService() },
         onConfirmName = { name ->
-            navController.navigate(Screen.WorkSheets.route)
+            navController.navigate(Screen.Profile.route)
             Log.d("Json", timerRepository.getJsonWorkSheet(name))
         },
         onDestroyWorkSheet = { timerRepository.destroyWorkSheet() }
@@ -250,7 +248,7 @@ fun DestroyValueDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = "Вы уверены?") },
-        text = { Text("Время будет сброшено, без возможности востановления.") },
+        text = { Text("Время будет сброшено, без возможности восстановления.") },
         confirmButton = {
             TextButton(
                 onClick = onConfirm

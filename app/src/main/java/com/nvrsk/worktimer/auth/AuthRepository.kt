@@ -18,10 +18,11 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import com.nvrsk.worktimer.R
+import kotlinx.coroutines.tasks.await
 
 class AuthRepository(private val context: Context) {
 
-    private val credentialManager = CredentialManager.Companion.create(context)
+    private val credentialManager = CredentialManager.create(context)
     private val auth: FirebaseAuth = Firebase.auth
 
 
@@ -91,21 +92,19 @@ class AuthRepository(private val context: Context) {
         try {
             val clearRequest = ClearCredentialStateRequest()
             credentialManager.clearCredentialState(clearRequest)
-            TODO("updateUI(null)")
         } catch (e: ClearCredentialException) {
             Log.e("Google", "Couldn't clear user credentials: ${e.localizedMessage}")
         }
     }
 
-    private fun handleSign(result: GetCredentialResponse) {
+    private suspend fun handleSign(result: GetCredentialResponse) {
         // Handle the successfully returned credential.
         when (val credential = result.credential) {
             is CustomCredential -> {
-                if (credential.type == GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                if (credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     try {
                         // Use googleIdTokenCredential and extract the ID for server-side validation.
-                        val googleIdTokenCredential = GoogleIdTokenCredential.Companion
-                            .createFrom(credential.data)
+                        val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
 
                         firebaseAuthWithGoogle(googleIdTokenCredential.idToken)
                     } catch (e: GoogleIdTokenParsingException) {
@@ -124,19 +123,14 @@ class AuthRepository(private val context: Context) {
         }
     }
 
-    private fun firebaseAuthWithGoogle(idToken: String) {
+    private suspend fun firebaseAuthWithGoogle(idToken: String) {
         val credential = GoogleAuthProvider.getCredential(idToken, null)
-        auth.signInWithCredential(credential).addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    // Sign in success, update UI with the signed-in user's information
-                    Log.d("Google", "signInWithCredential:success")
-                    val user = auth.currentUser
-                    TODO("updateUI(user)")
-                } else {
-                    // If sign in fails, display a message to the user
-                    Log.w("Google", "signInWithCredential:failure", task.exception)
-                    TODO("updateUI(user)")
-                }
+        try {
+            val authResult = auth.signInWithCredential(credential).await()
+            val user = authResult.user
+            Log.d("Google", "signInWithCredential:success, user: ${user?.email}")
+        } catch (e: Exception) {
+            Log.w("Google", "signInWithCredential:failure", e)
         }
     }
 }

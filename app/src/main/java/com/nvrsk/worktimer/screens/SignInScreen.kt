@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -37,13 +39,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nvrsk.worktimer.R
+import com.nvrsk.worktimer.auth.AuthViewModel
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 
 
 @Composable
-fun SignInScreen() {
+fun SignInScreen(authViewModel: AuthViewModel) {
+    val context = LocalContext.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        authViewModel.signInWithBottomSheet(context)
+    }
 
     Column(
         modifier = Modifier
@@ -117,7 +125,7 @@ fun SignInScreen() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(40.dp),
-                    onClick = { TODO() },
+                    onClick = { authViewModel.signInWithButton(context) },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,
                     ),
@@ -142,10 +150,11 @@ fun SignInScreen() {
     }
 }
 
+/*
 @Preview(showBackground = true)
 @Composable
 fun SignInScreenPreview(){
     WorkTimerTheme {
         SignInScreen()
     }
-}
+}*/
