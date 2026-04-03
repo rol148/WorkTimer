@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "999494503343",
+    "project_id": "work-timer-548d1",
+    "storage_bucket": "work-timer-548d1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:999494503343:android:adee15c71eb0444dccfd5a",
+        "android_client_info": {
+          "package_name": "com.nvrsk.worktimer"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "999494503343-lrs0pacjfaudelgotq4ijj52k4rk2fje.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nvrsk.worktimer",
+            "certificate_hash": "962c8f37468e626836691fda354ac7af8751b377"
+          }
+        },
+        {
+          "client_id": "999494503343-i22c7rkomfkp3dq30657morq57lvqk48.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDPpVBuwCk6WvxLwxHaOTi5Y0ICAZEpQQo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "999494503343-i22c7rkomfkp3dq30657morq57lvqk48.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

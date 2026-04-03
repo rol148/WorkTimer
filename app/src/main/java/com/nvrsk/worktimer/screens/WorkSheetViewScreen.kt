@@ -24,7 +24,7 @@ fun WorkSheetViewScreen(/*workSheet: WorkSheet*/) {
 
 
     LazyColumn(
-        Modifier.Companion
+        Modifier
             .padding(16.dp)
             .fillMaxSize()
     ) {
@@ -38,17 +38,17 @@ fun WorkSheetViewScreen(/*workSheet: WorkSheet*/) {
 @Composable
 fun ItemView(item: TimePeriod, primary: Boolean = true) {
     Card(
-        Modifier.Companion.fillMaxWidth(),
+        Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (primary) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
         )
     ) {
-        Column(Modifier.Companion.padding(8.dp)) {
+        Column(Modifier.padding(8.dp)) {
             Text(
                 text = if (primary) "Период работы" else "Отдых",
                 style = MaterialTheme.typography.titleLarge
             )
-            Spacer(Modifier.Companion.height(8.dp))
+            Spacer(Modifier.height(8.dp))
             Text(text = "${item.start} - ${item.end}")
         }
     }
