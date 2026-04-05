@@ -3,17 +3,24 @@ package com.nvrsk.worktimer.screens
 import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -22,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +42,7 @@ import com.nvrsk.worktimer.R
 import com.nvrsk.worktimer.application.WorkTimerApp
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -63,15 +72,19 @@ fun TimerScreenRoute(navController: NavHostController) {
     val formattedWorkTime = workTime.format(formatter)
 
 
+    val isToggled by timerRepository.isServiceActive
+
     TimerScreen(
         currentTime = formattedCurrentTime,
         workTime = formattedWorkTime,
+        isToggled = isToggled,
         onToggle = { timerRepository.toggleService() },
         onConfirmName = { name ->
-            navController.navigate(Screen.Profile.route)
+            navController.navigate(Screen.WorkSheets.route)
             Log.d("Json", timerRepository.getJsonWorkSheet(name))
         },
-        onDestroyWorkSheet = { timerRepository.destroyWorkSheet() }
+        onDestroyWorkSheet = { timerRepository.destroyWorkSheet() },
+        onSettingsClick = { navController.navigate(Screen.Settings.route) }
     )
 }
 
@@ -80,63 +93,128 @@ fun TimerScreenRoute(navController: NavHostController) {
 fun TimerScreen(
     currentTime: String,
     workTime: String,
-    onToggle: () -> Unit,
-    onConfirmName: (String) -> Unit,
-    onDestroyWorkSheet: () -> Unit
+    isToggled: Boolean = false,
+    onToggle: () -> Unit = {},
+    onConfirmName: (String) -> Unit = {},
+    onDestroyWorkSheet: () -> Unit = {},
+    onSettingsClick: () -> Unit = {}
 ) {
-    val openSetNameDialog = remember { mutableStateOf(false) }
-    val openDestroyDialog = remember { mutableStateOf(false) }
+    var openSetNameDialog by remember { mutableStateOf(false) }
+    var openDestroyDialog by remember { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val pauseMessage = "Сначала поставьте задачу на паузу"
 
     when {
-        openSetNameDialog.value -> {
+        openSetNameDialog -> {
             NameSetDialog(
-                onDismiss = { openSetNameDialog.value = false },
+                onDismiss = { openSetNameDialog = false },
                 onConfirm = { name ->
                     onConfirmName(name)
-                    openSetNameDialog.value = false
+                    openSetNameDialog = false
                 }
             )
         }
 
-        openDestroyDialog.value -> {
+        openDestroyDialog -> {
             DestroyValueDialog(
-                onDismiss = { openDestroyDialog.value = false },
+                onDismiss = { openDestroyDialog = false },
                 onConfirm = {
                     onDestroyWorkSheet()
-                    openDestroyDialog.value = false
+                    openDestroyDialog = false
                 }
             )
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        ToggleCard(currentTime, onToggle)
-        Row(
-            Modifier.wrapContentSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            IconButton(
-                onClick = { openSetNameDialog.value = true }
-            ) {
-                Icon(painter = painterResource(id = R.drawable.check), contentDescription = "Check")
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Surface(
+                    modifier = Modifier.padding(12.dp),
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                ) {
+                    Text(
+                        text = data.visuals.message,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
-            Text(
-                text = workTime,
-                style = MaterialTheme.typography.displaySmall
-            )
+        }
+    ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                ToggleCard(
+                    currentTime = currentTime,
+                    isToggled = isToggled,
+                    onToggle = { onToggle() }
+                )
+                Row(
+                    Modifier.wrapContentSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (isToggled) {
+                                scope.launch { snackbarHostState.showSnackbar(pauseMessage) }
+                            } else {
+                                openSetNameDialog = true
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.check),
+                            contentDescription = "Approve"
+                        )
+                    }
+                    Text(
+                        text = workTime,
+                        style = MaterialTheme.typography.displaySmall
+                    )
+                    IconButton(
+                        onClick = {
+                            if (isToggled) {
+                                scope.launch { snackbarHostState.showSnackbar(pauseMessage) }
+                            } else {
+                                openDestroyDialog = true
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.delete),
+                            contentDescription = "Delete"
+                        )
+                    }
+                }
+            }
+
             IconButton(
-                onClick = { openDestroyDialog.value = true }
+                onClick = {
+                    if (isToggled) {
+                        scope.launch { snackbarHostState.showSnackbar(pauseMessage) }
+                    } else {
+                        onSettingsClick()
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.delete),
-                    contentDescription = "Delete"
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Settings"
                 )
             }
         }
@@ -144,15 +222,12 @@ fun TimerScreen(
 }
 
 @Composable
-fun ToggleCard(currentTime: String, onToggle: () -> Unit) {
-    var elevated by remember { mutableStateOf(true) }
+fun ToggleCard(currentTime: String, isToggled: Boolean, onToggle: () -> Unit) {
     var isClickable by remember { mutableStateOf(true) }
 
     fun onCardClick() {
-        elevated = !elevated
         onToggle()
         isClickable = false
-
     }
 
     LaunchedEffect(!isClickable) {
@@ -160,8 +235,7 @@ fun ToggleCard(currentTime: String, onToggle: () -> Unit) {
         isClickable = true
     }
 
-
-    if (elevated) {
+    if (!isToggled) {
         ElevatedCard(
             Modifier
                 .wrapContentSize()
@@ -274,9 +348,6 @@ fun TimerScreenPreview() {
         TimerScreen(
             currentTime = "12:34:56",
             workTime = "01:23:45",
-            onToggle = {},
-            onConfirmName = {},
-            onDestroyWorkSheet = {}
         )
     }
 }

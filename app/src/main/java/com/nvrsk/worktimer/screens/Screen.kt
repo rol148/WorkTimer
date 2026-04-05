@@ -4,7 +4,7 @@ enum class Screen(val route: String, val title: String) {
     Timer("timer", "Timer"),
     WorkSheets("worksheets", "Work Sheets"),
     SignIn("signin", "Sign In"),
-    Profile("profile", "Profile");
+    Settings("settings", "Settings");
 
     companion object {
         fun getByRoute(route: String?): Screen? = Screen.entries.firstOrNull { it.route == route }

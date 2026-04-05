@@ -24,7 +24,7 @@ class TimerRepository(private val context: Context) {
     private val intent = Intent(context, TimerService::class.java).apply {
         putExtra("startData", "Privet")
     }
-    private var isServiceActive = false
+    var isServiceActive = mutableStateOf(false)
 
 
     init {
@@ -66,8 +66,8 @@ class TimerRepository(private val context: Context) {
     }
 
     fun toggleService() {
-        if (!isServiceActive) startService() else destroyService()
-        isServiceActive = !isServiceActive
+        if (!isServiceActive.value) startService() else destroyService()
+        isServiceActive.value = !isServiceActive.value
     }
 
     fun getJsonWorkSheet(name: String): String {

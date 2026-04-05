@@ -56,7 +56,7 @@ class AuthViewModel(val authRepository: AuthRepository) : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSigningIn = true, errorMessage = null) }
             try {
-                authRepository.signIn(context)
+                authRepository.signInWithBottomSheet(context)
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = e.message) }
             } finally {

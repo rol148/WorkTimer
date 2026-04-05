@@ -26,7 +26,7 @@ class AuthRepository(private val context: Context) {
     private val auth: FirebaseAuth = Firebase.auth
 
 
-    suspend fun signIn(activityContext: Context) {
+    suspend fun signInWithBottomSheet(activityContext: Context) {
 
         val googleIdOption: GetGoogleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(true)

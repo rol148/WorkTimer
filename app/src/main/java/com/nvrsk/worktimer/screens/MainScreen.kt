@@ -57,7 +57,7 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     composable(Screen.Timer.route) { TimerScreenRoute(navController = navController) }
                     composable(Screen.WorkSheets.route) { WorkSheetViewScreen() }
                     composable(Screen.SignIn.route) { SignInScreen(authViewModel) }
-                    composable(Screen.Profile.route) { UserProfileScreen(authViewModel) }
+                    composable(Screen.Settings.route) { SettingsScreen(authViewModel) }
                 }
 
                 // 3. Поверх экрана входа — спиннер когда идёт процесс signIn
