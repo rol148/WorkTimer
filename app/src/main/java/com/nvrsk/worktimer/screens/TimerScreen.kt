@@ -1,6 +1,5 @@
 package com.nvrsk.worktimer.screens
 
-import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -17,6 +17,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.compose.ui.tooling.preview.Preview
+import com.nvrsk.worktimer.firestore.FirestoreRepository
 import com.nvrsk.worktimer.R
 import com.nvrsk.worktimer.application.WorkTimerApp
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
@@ -47,7 +49,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun TimerScreenRoute(navController: NavHostController) {
+fun TimerScreenRoute(navController: NavHostController, firestoreRepo: FirestoreRepository) {
 
     val context = LocalContext.current
     val app = context.applicationContext as WorkTimerApp
@@ -79,12 +81,14 @@ fun TimerScreenRoute(navController: NavHostController) {
         workTime = formattedWorkTime,
         isToggled = isToggled,
         onToggle = { timerRepository.toggleService() },
-        onConfirmName = { name ->
-            navController.navigate(Screen.WorkSheets.route)
-            Log.d("Json", timerRepository.getJsonWorkSheet(name))
+        onConfirmTitle = { workSheetTitle ->
+            val workSheet = timerRepository.extractWorkSheet(workSheetTitle)
+            firestoreRepo.addWorkSheet(workSheet)
+            navController.navigate(Screen.WorkSheetView.route)
         },
         onDestroyWorkSheet = { timerRepository.destroyWorkSheet() },
-        onSettingsClick = { navController.navigate(Screen.Settings.route) }
+        onSettingsClick = { navController.navigate(Screen.Settings.route) },
+        onCalendarClick = { navController.navigate(Screen.WeeklyCalendar.route) }
     )
 }
 
@@ -95,9 +99,10 @@ fun TimerScreen(
     workTime: String,
     isToggled: Boolean = false,
     onToggle: () -> Unit = {},
-    onConfirmName: (String) -> Unit = {},
+    onConfirmTitle: (String) -> Unit = {},
     onDestroyWorkSheet: () -> Unit = {},
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    onCalendarClick: () -> Unit = {}
 ) {
     var openSetNameDialog by remember { mutableStateOf(false) }
     var openDestroyDialog by remember { mutableStateOf(false) }
@@ -111,8 +116,8 @@ fun TimerScreen(
         openSetNameDialog -> {
             NameSetDialog(
                 onDismiss = { openSetNameDialog = false },
-                onConfirm = { name ->
-                    onConfirmName(name)
+                onConfirm = { workSheetTitle ->
+                    onConfirmTitle(workSheetTitle)
                     openSetNameDialog = false
                 }
             )
@@ -130,6 +135,7 @@ fun TimerScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) { data ->
                 Surface(
@@ -201,15 +207,9 @@ fun TimerScreen(
             }
 
             IconButton(
-                onClick = {
-                    if (isToggled) {
-                        scope.launch { snackbarHostState.showSnackbar(pauseMessage) }
-                    } else {
-                        onSettingsClick()
-                    }
-                },
+                onClick = { onSettingsClick() },
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.TopStart)
                     .padding(8.dp)
             ) {
                 Icon(
@@ -217,6 +217,25 @@ fun TimerScreen(
                     contentDescription = "Settings"
                 )
             }
+
+            IconButton(
+                onClick = {
+                    if (isToggled) {
+                        scope.launch { snackbarHostState.showSnackbar(pauseMessage) }
+                    } else {
+                        onCalendarClick()
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = "Calendar"
+                )
+            }
+
         }
     }
 }

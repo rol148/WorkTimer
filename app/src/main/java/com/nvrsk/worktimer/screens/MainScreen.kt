@@ -54,8 +54,9 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     startDestination = startDestination,
                     modifier = Modifier.padding(innerPadding)
                 ) {
-                    composable(Screen.Timer.route) { TimerScreenRoute(navController = navController) }
-                    composable(Screen.WorkSheets.route) { WorkSheetViewScreen() }
+                    composable(Screen.Timer.route) { TimerScreenRoute(navController = navController, firestoreRepo = authViewModel.firestoreRepository!!) }
+                    composable(Screen.WorkSheetView.route) { WorkSheetViewScreen() }
+                    composable(Screen.WeeklyCalendar.route) { WeeklyCalendarScreen() }
                     composable(Screen.SignIn.route) { SignInScreen(authViewModel) }
                     composable(Screen.Settings.route) { SettingsScreen(authViewModel) }
                 }

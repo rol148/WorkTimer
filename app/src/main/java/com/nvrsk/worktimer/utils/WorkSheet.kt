@@ -1,30 +1,29 @@
 package com.nvrsk.worktimer.utils
 
-import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import java.time.LocalDateTime
 import java.time.LocalTime
 
-val gson =
-    GsonBuilder().registerTypeAdapter(LocalTime::class.java, LocalTimeGsonParser()).create()
+val gson = GsonBuilder()
+    .registerTypeAdapter(LocalTime::class.java, LocalTimeGsonParser())
+    .registerTypeAdapter(LocalDateTime::class.java, LocalDateTimeGsonParser())
+    .create()
 
 class WorkSheet {
     private var isFirstPeriodSet = false
     private val workPeriods = mutableListOf<TimePeriod>()
     private val breakPeriods = mutableListOf<TimePeriod>()
-    private var sheetName: String? = null
+    private var sheetTitle: String? = null
+    private var startDate: LocalDateTime? = null
 
-    fun setSheetName(name: String) {
-        sheetName = name
+    fun setSheetTitle(name: String) {
+        sheetTitle = name
     }
 
-    fun getSheetName(): String {
-        return sheetName?: throw IllegalStateException("Name not set")
+    fun getSheetTitle(): String {
+        return sheetTitle ?: throw IllegalStateException("Title not set")
     }
 
-
-    private fun addWorkPeriod(start: LocalTime, end: LocalTime) {
-        addWorkPeriod(TimePeriod(start, end))
-    }
 
     fun addWorkPeriod(timePeriod: TimePeriod) {
         if (/* TODO (timePeriod.start >= workPeriods[workPeriods.size - 1].end)*/ true  ) {
@@ -34,6 +33,8 @@ class WorkSheet {
                     timePeriod.start
                 )
                 breakPeriods.add(breakPeriod)
+            } else {
+                startDate = timePeriod.start
             }
             workPeriods.add(timePeriod)
             isFirstPeriodSet = true
@@ -42,8 +43,11 @@ class WorkSheet {
         }
     }
 
+    fun getStartDate(): LocalDateTime =
+        startDate ?: throw IllegalStateException("No work periods defined")
 
-    fun getOverallStart(): LocalTime {
+
+    fun getOverallStart(): LocalDateTime {
         if (workPeriods.isEmpty()) {
             throw IllegalStateException("No work periods defined")
         }
@@ -51,7 +55,7 @@ class WorkSheet {
             ?: throw IllegalStateException("No work periods defined")
     }
 
-    fun getOverallEnd(): LocalTime {
+    fun getOverallEnd(): LocalDateTime {
         if (workPeriods.isEmpty()) {
             throw IllegalStateException("No work periods defined")
         }

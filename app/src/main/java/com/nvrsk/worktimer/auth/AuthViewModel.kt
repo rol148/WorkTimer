@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.nvrsk.worktimer.firestore.FirestoreRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -27,15 +28,29 @@ class AuthViewModel(val authRepository: AuthRepository) : ViewModel() {
     private val _currentUser = MutableStateFlow(auth.currentUser)
     val currentUser = _currentUser.asStateFlow()
 
+    var firestoreRepository: FirestoreRepository? = null
+        private set
+
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         val user = firebaseAuth.currentUser
         _currentUser.value = user
+
+        if (user != null) {
+            if (firestoreRepository == null) {
+                firestoreRepository = FirestoreRepository(user.uid)
+                // TODO: запустить начальную загрузку данных
+            }
+        } else {
+            firestoreRepository = null
+        }
+
         _uiState.update { it.copy(
             isSignedIn = user != null,
             isInitializing = false,
             isSigningIn = false
         )}
     }
+
 
     init {
         auth.addAuthStateListener(authStateListener)
@@ -81,5 +96,6 @@ class AuthViewModel(val authRepository: AuthRepository) : ViewModel() {
     override fun onCleared() {
         super.onCleared()
         auth.removeAuthStateListener(authStateListener)
+        firestoreRepository = null
     }
 }

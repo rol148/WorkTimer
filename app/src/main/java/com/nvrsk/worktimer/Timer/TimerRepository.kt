@@ -1,4 +1,4 @@
-package com.nvrsk.worktimer
+package com.nvrsk.worktimer.Timer
 
 import android.content.Context
 import android.content.Intent
@@ -42,8 +42,11 @@ class TimerRepository(private val context: Context) {
         }
     }
 
-    fun getWorkSheet(): WorkSheet {
-        return workSheet
+    fun extractWorkSheet(workSheetTitle: String): WorkSheet {
+        workSheet.setSheetTitle(workSheetTitle)
+        val _sheet = workSheet
+        destroyWorkSheet()
+        return _sheet
     }
 
     fun updateDestroyValue(value: TimePeriod) {
@@ -70,12 +73,12 @@ class TimerRepository(private val context: Context) {
         isServiceActive.value = !isServiceActive.value
     }
 
-    fun getJsonWorkSheet(name: String): String {
+    /*fun getJsonWorkSheet(name: String): String {
         workSheet.setSheetName(name)
         return workSheet.toJson()
         workSheet = WorkSheet()
         isFirstPeriodSet = false
-    }
+    }*/
 
 
 

@@ -2,7 +2,7 @@ package com.nvrsk.worktimer.application
 
 import android.app.Application
 import com.nvrsk.worktimer.StorageRepository
-import com.nvrsk.worktimer.TimerRepository
+import com.nvrsk.worktimer.Timer.TimerRepository
 import com.nvrsk.worktimer.auth.AuthRepository
 
 class WorkTimerApp: Application() {

@@ -2,7 +2,8 @@ package com.nvrsk.worktimer.screens
 
 enum class Screen(val route: String, val title: String) {
     Timer("timer", "Timer"),
-    WorkSheets("worksheets", "Work Sheets"),
+    WorkSheetView("worksheet", "Work Sheet"),
+    WeeklyCalendar("weekly_calendar", "Расписание"),
     SignIn("signin", "Sign In"),
     Settings("settings", "Settings");
 
