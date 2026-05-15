@@ -55,10 +55,10 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     modifier = Modifier.padding(innerPadding)
                 ) {
                     composable(Screen.Timer.route) { TimerScreenRoute(navController = navController, firestoreRepo = authViewModel.firestoreRepository!!) }
-                    composable(Screen.WorkSheetView.route) { WorkSheetViewScreen() }
-                    composable(Screen.WeeklyCalendar.route) { WeeklyCalendarScreen() }
-                    composable(Screen.SignIn.route) { SignInScreen(authViewModel) }
-                    composable(Screen.Settings.route) { SettingsScreen(authViewModel) }
+                    composable(Screen.WorkSheetView.route) { WorkSheetViewRoute() }
+                    composable(Screen.WeeklyCalendar.route) { WeeklyCalendarRoute(authViewModel.firestoreRepository!!) }
+                    composable(Screen.SignIn.route) { SignInRoute(authViewModel) }
+                    composable(Screen.Settings.route) { SettingsRoute(authViewModel) }
                 }
 
                 // 3. Поверх экрана входа — спиннер когда идёт процесс signIn

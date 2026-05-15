@@ -1,6 +1,5 @@
 package com.nvrsk.worktimer.screens
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -31,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -42,11 +42,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.nvrsk.worktimer.firestore.FirestoreRepository
+import com.nvrsk.worktimer.firestore.WeeklyCalendarViewModel
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 // ─── Data model ──────────────────────────────────────────────────────────────
@@ -86,20 +90,23 @@ private fun weekDays(monday: LocalDate): List<LocalDate> =
 
 
 @Composable
-fun WeeklyCalendarScreen() {
-    val today = remember { LocalDate.now() }
-    val thisMonday = remember { today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) }
-
-    val pastWeeks = 52
-    val futureWeeks = 4
-
-    val weeks: List<LocalDate> = remember {
-        ((-pastWeeks)..futureWeeks).map { offset ->
-            thisMonday.plusWeeks(offset.toLong())
+fun WeeklyCalendarRoute(
+    firestoreRepository: FirestoreRepository,
+    vm: WeeklyCalendarViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                WeeklyCalendarViewModel(firestoreRepository)
+            }
         }
-    }
+    )
+) {
+    val weeks by vm.weeks.collectAsState()
+    WeeklyCalendarScreen(weeks)
+}
 
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = pastWeeks)
+@Composable
+fun WeeklyCalendarScreen(weeks: List<LocalDate>) {
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = 4)
     val currentWeekIndex by remember { derivedStateOf { listState.firstVisibleItemIndex } }
     val currentWeekStart = weeks.getOrNull(currentWeekIndex)
 
@@ -156,8 +163,8 @@ fun WeeklyCalendarScreen() {
 @Composable
 fun WeekGrid(
     weekStart: LocalDate,
-    tasksByDay: Map<LocalDate, List<CalendarTask>> = emptyMap(),
     modifier: Modifier = Modifier,
+    tasksByDay: Map<LocalDate, List<CalendarTask>> = emptyMap(),
 ) {
     val days = remember(weekStart) { weekDays(weekStart) }
 
@@ -264,8 +271,8 @@ fun WeekGrid(
 fun DayCell(
     day: LocalDate,
     isLeftColumn: Boolean,
-    tasks: List<CalendarTask> = emptyList(),
     modifier: Modifier = Modifier,
+    tasks: List<CalendarTask> = emptyList(),
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
     val outlineColor = MaterialTheme.colorScheme.outline
@@ -438,15 +445,22 @@ fun StatsCell(
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun WeeklyCalendarScreenPreview() {
+private fun WeeklyCalendarScreenPreview() {
+    val thisMonday = LocalDate.now().with(DayOfWeek.MONDAY)
+    val weeks: List<LocalDate> = remember {
+        ((-4)..4).map { offset ->
+            thisMonday.plusWeeks(offset.toLong())
+        }
+    }
+
     WorkTimerTheme {
-        WeeklyCalendarScreen()
+        WeeklyCalendarScreen(weeks)
     }
 }
 
 @Preview(showBackground = true, heightDp = 700)
 @Composable
-fun WeekGridPreview() {
+private fun WeekGridPreview() {
     WorkTimerTheme {
         val monday = LocalDate.of(2026, 4, 6)
         val tasks = mapOf(
@@ -474,7 +488,3 @@ fun WeekGridPreview() {
         )
     }
 }
-
-
-
-

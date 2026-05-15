@@ -1,4 +1,4 @@
-package com.nvrsk.worktimer.Timer
+package com.nvrsk.worktimer.timer
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel

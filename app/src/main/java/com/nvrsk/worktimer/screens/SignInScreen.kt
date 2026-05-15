@@ -42,16 +42,23 @@ import com.nvrsk.worktimer.R
 import com.nvrsk.worktimer.auth.AuthViewModel
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 
-
 @Composable
-fun SignInScreen(authViewModel: AuthViewModel) {
+fun SignInRoute(authViewModel: AuthViewModel) {
     val context = LocalContext.current
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-
     LaunchedEffect(Unit) {
         authViewModel.signInWithBottomSheet(context)
     }
+    SignInScreen(
+        onSignInWithGoogle = { authViewModel.signInWithButton(context) }
+    )
+}
+
+@Composable
+fun SignInScreen(
+    onSignInWithGoogle: () -> Unit = {}
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -125,7 +132,7 @@ fun SignInScreen(authViewModel: AuthViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(40.dp),
-                    onClick = { authViewModel.signInWithButton(context) },
+                    onClick = { onSignInWithGoogle() },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,
                     ),
@@ -158,3 +165,11 @@ fun SignInScreenPreview(){
         SignInScreen()
     }
 }*/
+
+@Preview(showBackground = true)
+@Composable
+fun SignInScreenPreview() {
+    WorkTimerTheme {
+        SignInScreen()
+    }
+}

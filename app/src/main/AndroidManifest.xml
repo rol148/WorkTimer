@@ -29,7 +29,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".Timer.TimerService"
+            android:name=".timer.TimerService"
             android:foregroundServiceType="specialUse"
             android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

@@ -31,20 +31,21 @@ import com.nvrsk.worktimer.auth.AuthViewModel
 import com.nvrsk.worktimer.ui.theme.WorkTimerTheme
 
 @Composable
-fun SettingsScreen(authViewModel: AuthViewModel) {
+fun SettingsRoute(authViewModel: AuthViewModel) {
     val currentUser by authViewModel.currentUser.collectAsState()
-
-    SettingsContent(
+    SettingsScreen(
         displayName = currentUser?.displayName ?: "—",
         email = currentUser?.email ?: "—",
+        photoUrl = currentUser?.photoUrl?.toString(),
         onSignOut = { authViewModel.signOut() }
     )
 }
 
 @Composable
-fun SettingsContent(
+fun SettingsScreen(
     displayName: String,
     email: String,
+    photoUrl: String? = null,
     onSignOut: () -> Unit = {},
 ) {
     val openSignOutDialog = remember { mutableStateOf(false) }
@@ -136,7 +137,7 @@ fun SignOutConfirmDialog(
 @Composable
 fun SettingsScreenPreview() {
     WorkTimerTheme {
-        SettingsContent(
+        SettingsScreen(
             displayName = "Egor Ivanov",
             email = "egor@example.com"
         )

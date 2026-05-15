@@ -1,28 +1,29 @@
 package com.nvrsk.worktimer.utils
 
+import android.util.Log
 import com.google.gson.GsonBuilder
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-val gson = GsonBuilder()
+/*val gson = GsonBuilder()
     .registerTypeAdapter(LocalTime::class.java, LocalTimeGsonParser())
     .registerTypeAdapter(LocalDateTime::class.java, LocalDateTimeGsonParser())
-    .create()
+    .create()*/
 
 class WorkSheet {
     private var isFirstPeriodSet = false
     private val workPeriods = mutableListOf<TimePeriod>()
     private val breakPeriods = mutableListOf<TimePeriod>()
-    private var sheetTitle: String? = null
+    private var sheetTitle: String = "untitled"
     private var startDate: LocalDateTime? = null
 
     fun setSheetTitle(name: String) {
-        sheetTitle = name
+        if (name.isBlank()) {
+            throw IllegalArgumentException("Sheet title cannot be empty or blank")
+        } else sheetTitle = name
     }
 
-    fun getSheetTitle(): String {
-        return sheetTitle ?: throw IllegalStateException("Title not set")
-    }
+    fun getSheetTitle(): String = sheetTitle
 
 
     fun addWorkPeriod(timePeriod: TimePeriod) {
@@ -84,17 +85,17 @@ class WorkSheet {
         breakPeriods.clear()
         breakPeriods.addAll(newList)
     }*/
-
+/*
     fun toJson(): String {
 
         return gson.toJson(this)
-    }
+    }*/
 
     override fun toString(): String {
-        return "WorkSheet(workPeriods=$workPeriods, breakPeriods=$breakPeriods)"
+        return "WorkSheet(sheetTitle=$sheetTitle workPeriods=$workPeriods, breakPeriods=$breakPeriods)"
     }
 
-    fun fromJson(json: String): WorkSheet {
+   /* fun fromJson(json: String): WorkSheet {
         return gson.fromJson(json, WorkSheet::class.java)
-    }
+    }*/
 }

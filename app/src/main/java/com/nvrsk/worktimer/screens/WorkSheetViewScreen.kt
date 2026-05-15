@@ -18,6 +18,11 @@ import com.nvrsk.worktimer.utils.TimePeriod
 
 
 @Composable
+fun WorkSheetViewRoute() {
+    WorkSheetViewScreen()
+}
+
+@Composable
 fun WorkSheetViewScreen(/*workSheet: WorkSheet*/) {
     val items = /*workSheet.getPeriods()*/ List(10) { TimePeriod() }
 

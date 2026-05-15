@@ -1,4 +1,4 @@
-package com.nvrsk.worktimer.Timer
+package com.nvrsk.worktimer.timer
 
 import android.content.Context
 import android.content.Intent
